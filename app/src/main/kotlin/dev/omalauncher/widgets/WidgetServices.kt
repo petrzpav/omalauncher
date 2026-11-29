@@ -101,6 +101,7 @@ import dev.omalauncher.widgets.runtime.PhoneCalls
 import dev.omalauncher.widgets.runtime.Services
 import dev.omalauncher.widgets.runtime.Sim
 import dev.omalauncher.widgets.runtime.Streams
+import dev.omalauncher.widgets.runtime.SettingsIndex
 import dev.omalauncher.widgets.runtime.SystemPanels
 import dev.omalauncher.widgets.runtime.Volume
 import dev.omalauncher.widgets.runtime.watchFile
@@ -202,6 +203,9 @@ class WidgetServices(
     val calls = PhoneCalls(context, media)
     private val panels = SystemPanels(context)
 
+    /** The Settings app's settings, for `android.settings` (in this fork): read once, kept while Settings and the language stay. */
+    private val settingsIndex = SettingsIndex(context)
+
     /** Opens launcher screens ("style" or "themes", "agents", "store" or "store:apps", "drawer"); set by the UI. */
     var launcherAction: ((String) -> Unit)? = null
 
@@ -275,6 +279,7 @@ class WidgetServices(
             "location" -> runtime.location.updates()
             "calendar" -> runtime.calendar.updates()
             "calls" -> calls.updates()
+            "settings" -> settingsIndex.updates()
             "airpods" -> airpods.updates()
             // Both read Compose state: the app list and its usage, the installed agents and the one picked.
             // The apps are up to a thousand values made on each change, as the drawer's are: not on the main thread.

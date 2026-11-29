@@ -1426,6 +1426,16 @@ class LangTest {
         assertTrue(compileError(src.replace("owl: 26", "owl: 25")).contains("android.windows needs owl 26"))
     }
 
+    @Test fun androidSettings() {
+        val src = "widget {\n meta { owl: 26 }\n source st = android.settings\n for s in rank(st.items, \"jas\") key s.name + s.screen { Text { text: s.name; onTap: settings(\"search:\" + s.name) } } }"
+        val p = Compiler.compile(src)
+        assertEquals("android.settings", (p.globals.single() as Global.Source).kind)
+        assertTrue(!p.needsLinux)
+        // Settings' names are no one's data: nothing for the store's review to list.
+        assertEquals(emptyList<String>(), p.commands)
+        assertTrue(compileError(src.replace("owl: 26", "owl: 25")).contains("android.settings needs owl 26"))
+    }
+
     @Test fun everyFrame() {
         val src = "widget {\n meta { owl: 21 }\n state x = 0\n every frame { x = x + 100 * dt }\n Text { text: x } }"
         val p = Compiler.compile(src)

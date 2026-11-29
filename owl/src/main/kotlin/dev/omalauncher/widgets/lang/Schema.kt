@@ -216,7 +216,9 @@ internal val SINCE =
         // owl 26 in this fork: the phone's calls (its call log and other apps' calls) and contacts, for a phone app.
         listOf("android.calls", "calls").associateWith { 26 } +
         // owl 26 in this fork: the clipboard's text, read when a touch asks for it, like a number pasted into a keypad.
-        mapOf("paste" to 26)
+        mapOf("paste" to 26) +
+        // owl 26 in this fork: the settings in the phone's Settings app, for a search that finds them.
+        mapOf("android.settings" to 26)
 
 /** The level from which a file that shows a right-to-left language's `strings` set is laid out right to left; see [Program.rtl]. */
 internal const val RTL_LEVEL = 27
@@ -385,7 +387,7 @@ val SPEECH_ANYWHERE = setOf("stop", "cancel")
 val ASKS = setOf("location", "calendar", "airpods", "volume", "calls")
 
 /** Data from the phone and the launcher; device is fixed, system, network and power are polled, the rest update as they change. */
-internal val ANDROID = setOf("battery", "device", "media", "notifications", "volume", "system", "network", "power", "sim", "alarm", "modes", "apps", "agents", "recent", "drawer", "modifiers", "speech", "location", "airpods", "calendar", "motion", "strip", "windows", "calls")
+internal val ANDROID = setOf("battery", "device", "media", "notifications", "volume", "system", "network", "power", "sim", "alarm", "modes", "apps", "agents", "recent", "drawer", "modifiers", "speech", "location", "airpods", "calendar", "motion", "strip", "windows", "calls", "settings")
 
 /**
  * The words an action's first value may be, when it's written out; [numbers] also allows a number. [forms] are the
