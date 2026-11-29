@@ -90,6 +90,11 @@ class ExamplesTest {
         }
     }
 
+    /** A warning in a widget the launcher ships is in its .errors file on every phone, where agents read it as something to fix. */
+    @Test fun stockWidgetsCompileWithoutWarnings() {
+        for (f in examples) assertEquals(f.name, emptyList<String>(), compile(f.name, f.readText()).warnings)
+    }
+
     /** The store's built-in agent tiles. */
     @Test fun agentWidgetsCompile() {
         for (agent in dev.omalauncher.linux.AGENTS) {
@@ -101,6 +106,11 @@ class ExamplesTest {
     /** What agents learn the language from: the README and the docs it points to. */
     private val readme = File("src/main/assets/widgets/README.md")
     private val docs = File("src/main/assets/widgets/docs").listFiles { f -> f.extension == "md" }.orEmpty().sortedBy { it.name }
+
+    /** The level the README tells agents this launcher has is the compiler's; it said 23 at level 27. */
+    @Test fun readmeNamesTheCurrentLevel() {
+        assertTrue(readme.readText().contains("This launcher has ${dev.omalauncher.widgets.lang.Compiler.LEVEL}."))
+    }
 
     /** The docs' samples must compile. */
     @Test fun readmeSamplesCompile() {

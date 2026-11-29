@@ -95,6 +95,14 @@ class LangTest {
         return el.props["text"]!!(Env.root(host)).toString()
     }
 
+    /** wttr.in gives "-0" for a temperature just under zero; today shows it through num(), which has no negative zero. */
+    @Test fun numOfMinusZeroShowsAsZero() {
+        assertEquals("0°", text("\"${'$'}{num(t)}°\"", "state t = \"-0\""))
+        assertEquals("-3°", text("\"${'$'}{num(t)}°\"", "state t = \"-3\""))
+        val today = java.io.File("../app/src/main/assets/widgets/10-today.owl").readText()
+        assertFalse(Regex("""\$\{get\((cur|day|d), "(temp_|FeelsLike|maxtemp|mintemp)""").containsMatchIn(today))
+    }
+
     /** A list literal that isn't constant hands over its items, to be read one by one like a model's at: [x, y, z]. */
     @Test fun listLiteralsKeepTheirItems() {
         val p = Compiler.compile("widget \"t\" {\nstate x = 3\nText { text: [1, x, x * 2] }\nText { text: [1, 2] }\n}")
@@ -114,6 +122,21 @@ class LangTest {
         } catch (e: CompileError) {
             Source(src).format(e)
         }
+
+    /** A short offending line prints in full; a huge one is windowed, so the message stays small (no OOM from a link). */
+    @Test fun formatWindowsAHugeLine() {
+        val short = compileError("widget \"x\" { size: 2x2; let a = 1 @ }")
+        assertTrue(short, short.contains("let a = 1 @"))
+        assertFalse(short, short.contains("…"))
+
+        val huge = compileError("widget \"x\" {\n  let a = \"${"A".repeat(1_000_000)}\" @\n}")
+        assertTrue("message stayed small: ${huge.length}", huge.length < 400)
+        assertTrue(huge, huge.contains("…"))
+        // The caret still points somewhere inside the shown window.
+        val lines = huge.lines()
+        assertEquals('^', lines.last().trim().single())
+        assertTrue(huge, lines.last().indexOf('^') in 2..lines[lines.size - 2].length)
+    }
 
     @Test fun arithmeticAndPrecedence() {
         assertEquals("7", text("1 + 2 * 3"))

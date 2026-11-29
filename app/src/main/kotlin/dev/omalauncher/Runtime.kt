@@ -36,11 +36,13 @@ import dev.omalauncher.linux.ComputerLink
 import dev.omalauncher.linux.DeviceSync
 import dev.omalauncher.linux.Pacman
 import dev.omalauncher.linux.Proot
+import dev.omalauncher.linux.SessionBus
 import dev.omalauncher.linux.SystemUpdates
 import dev.omalauncher.linux.LauncherFont
 import dev.omalauncher.linux.TerminalFont
 import dev.omalauncher.linux.bundledIcons
 import dev.omalauncher.linux.defaultApps
+import dev.omalauncher.linux.rootFlags
 import dev.omalauncher.linux.matches
 import dev.omalauncher.linux.run
 import dev.omalauncher.linux.shellQuote
@@ -118,6 +120,7 @@ class Runtime(
     val usage = AppUsage(context)
     val themes = ThemeStore(context, proot, style, isLinux = { linux }, onConfigChanged = ::syncGuest)
     private val audio = AudioBridge(proot)
+    private val sessionBus = SessionBus(proot)
     private val openBridge = OpenBridge(context, proot, onOpenFiles = ::openFiles, onOpenVoice = ::openVoice, onEdit = ::edit)
     val agents = AgentStore(proot, text = { id, arg -> context.getString(id, arg) }, onChanged = ::syncGuest)
     val pacman = Pacman(context, proot)
@@ -180,6 +183,7 @@ class Runtime(
             LauncherData.GUEST_MANIFEST,
             listOf(
                 { defaultApps(proot.applications) },
+                { rootFlags(proot.home) },
                 { bundledIcons(context, proot.home) },
                 openBridge::managed,
                 { phoneBridge.managed() },
@@ -409,6 +413,7 @@ class Runtime(
                 audio.stop()
                 // Its player is gone with it: off the lock screen and the car, and the audio focus given back.
                 linuxMedia.clear(forget = true)
+                sessionBus.stop()
                 computerLink.linuxChanged(false)
                 deviceSync.linuxChanged(false)
                 withContext(Dispatchers.IO) { proot.stop() }
@@ -441,6 +446,7 @@ class Runtime(
                 launcherFont.forget()
                 widgets.linuxChanged(false)
                 audio.stop()
+                sessionBus.stop()
                 computerLink.linuxChanged(false)
                 deviceSync.linuxChanged(false)
                 linuxMedia.clear(forget = true)
@@ -511,6 +517,7 @@ class Runtime(
         withContext(Dispatchers.IO) {
             provisioner.sync()
             audio.start()
+            sessionBus.start()
             synchronized(server) { server.input.setKeymap(proot.keymap.path) }
             agents.load()
         }
@@ -762,7 +769,7 @@ class Runtime(
         wm.appWindows
             .firstOrNull { (it.appId.isNotEmpty() && app.matches(it.appId)) || it.title.equals(app.name, ignoreCase = true) }
             ?.let { if (bringToFront(it)) return }
-        launch(app.exec)
+        launchApp(app.exec)
     }
 
     /**
@@ -850,20 +857,43 @@ class Runtime(
         InstantActivity.startInstantly(context, EditorActivity.intent(context, path, done))
     }
 
-    /** Starts a command inside the guest; its output goes to logcat. Returns at once; [onExit] runs on the launch thread. */
+    /**
+     * Starts a command inside the guest. Returns at once; [onExit] runs on the launch thread. A debug build logs the
+     * command line and its output; a release only the command's name and how many lines it printed, see [LogText].
+     */
     fun launch(
         command: String,
         onExit: () -> Unit = {},
+    ) = start(command, keepChildren = false, onExit)
+
+    /**
+     * Starts an app by its command, as its icon does. Unlike [launch], what the command leaves running when it
+     * exits stays: some apps' commands only start the app (see [Proot.process]).
+     */
+    fun launchApp(command: String) = start(command, keepChildren = true) {}
+
+    private fun start(
+        command: String,
+        keepChildren: Boolean,
+        onExit: () -> Unit,
     ) {
         if (!linux) {
             openSettings(SettingsPage.Linux)
             onExit()
             return
         }
-        Log.i(TAG, "launch: $command")
+        val name = LogText.command(command)
+        Log.i(TAG, "launch: $name")
         thread(name = "guest-launch", isDaemon = true) {
-            val code = runCatching { proot.run("exec $command") { Log.i(TAG, "[${command.take(24)}] $it") } }.getOrElse { -1 }
-            Log.i(TAG, "exited $code: $command")
+            var lines = 0
+            val code =
+                runCatching {
+                    proot.run("exec $command", keepChildren) {
+                        lines++
+                        if (BuildConfig.DEBUG) Log.i(TAG, "[${command.take(24)}] $it")
+                    }
+                }.getOrElse { -1 }
+            Log.i(TAG, "exited $code: $name, $lines lines of output")
             onExit()
         }
     }

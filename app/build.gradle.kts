@@ -15,8 +15,8 @@ val prootNdk = rootProject.file("scripts/fetch-proot.sh").readLines().first { it
 
 // sherpa-onnx, for on-device speech (Parakeet), isn't on Maven: its release AAR, fetched once into the gitignored
 // app/libs and checked against its SHA-256. Its other ABIs drop out with abiFilters.
-val sherpaVersion = "2.0.1"
-val sherpaSha256 = "a8d09d1d32f3eb8520482c6d3d43fae674681c5b050385967c70a3c2c9bf0ee7"
+val sherpaVersion = "2.0.3"
+val sherpaSha256 = "4c766e2e74c9d33d595338c21fe3b305c73ba45d47e96a235675c33142a2ec50"
 val sherpaAar = file("libs/sherpa-onnx-$sherpaVersion.aar").also { aar ->
     if (aar.isFile) return@also
     val url = "https://github.com/k2-fsa/sherpa-onnx/releases/download/v$sherpaVersion/sherpa-onnx-$sherpaVersion.aar"
@@ -38,8 +38,8 @@ android {
         applicationId = "dev.omalauncher"
         minSdk = 29
         targetSdk = 37
-        versionCode = 48
-        versionName = "1.12.0"
+        versionCode = 49
+        versionName = "1.13.0"
         ndk { abiFilters += "arm64-v8a" }
     }
 
@@ -129,6 +129,11 @@ tasks.matching { it.name.matches(Regex("pre\\w*(Debug|Release)Build")) }.configu
         val now = digest.digest().joinToString("") { "%02x".format(it) }
         val built = File(libs, ".source").takeIf { it.isFile }?.readText()?.trim()
         check(built == now) { "$libs was built from an older patches/proot or scripts/fetch-proot.sh; run scripts/fetch-proot.sh" }
+        // .source can match while libproot.so is another build's (copied in, or left by a run that stopped half way):
+        // the binary carries the version it was built as, which is the one the script pins.
+        val pinned = sources.first().readLines().first { it.startsWith("PROOT=") }.substringAfter('=')
+        val binary = File(libs, "libproot.so").readBytes().toString(Charsets.ISO_8859_1)
+        check("\u0000$pinned\u0000" in binary) { "$libs/libproot.so is not proot $pinned; run scripts/fetch-proot.sh" }
     }
 }
 

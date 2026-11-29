@@ -105,9 +105,11 @@ class Proot(
 
     /**
      * Where an absolute guest path lives on the Android side, following the
-     * directory binds in [command]: /tmp in the guest isn't rootfs/tmp.
+     * directory binds in [command]: /tmp in the guest isn't rootfs/tmp. Android's CJK font is the one file bound:
+     * the rootfs has only its empty stand-in, which the built-in terminal failed to read as a font.
      */
     fun hostFile(guestPath: String): File {
+        if (guestPath == GUEST_CJK_FONT && cjkFont.isFile) return cjkFont
         for ((guest, host) in binds) {
             if (guestPath == guest || guestPath.startsWith("$guest/")) return File(host, guestPath.removePrefix(guest).removePrefix("/"))
         }
@@ -219,15 +221,14 @@ class Proot(
         listOf(Managed.asset(context, "bwrap-shim.sh", File(rootfs, "usr/local/bin/bwrap"), Policy.Owned, executable = true)) +
             if (fastLaneSource.isFile) listOf(Managed(fastLane, Policy.Owned) { fastLaneSource.readBytes() }) else emptyList()
 
-    private fun command(script: String): List<String> {
-        return listOf(
-            File(nativeDir, "libproot.so").path,
-            "--kill-on-exit",
-            "--link2symlink",
-            "-0",
-            "-r",
-            rootfs.path,
-        ) + procShim.binds.flatMap { (guest, host) -> listOf("-b", "${host.path}:$guest") } +
+    private fun command(
+        script: String,
+        keepChildren: Boolean,
+    ): List<String> {
+        return listOf(File(nativeDir, "libproot.so").path) +
+            (if (keepChildren) emptyList() else listOf("--kill-on-exit")) +
+            listOf("--link2symlink", "-0", "-r", rootfs.path) +
+            procShim.binds.flatMap { (guest, host) -> listOf("-b", "${host.path}:$guest") } +
             listOf(
                 "-b", "/dev",
                 "-b", "/proc",
@@ -246,9 +247,6 @@ class Proot(
                 "TERM=xterm-256color",
                 // mise-installed tools (coding agents, node) live in the last two.
                 "PATH=/usr/local/sbin:/usr/local/bin:/usr/bin:/usr/sbin:/root/.local/bin:/root/.local/share/mise/shims",
-                // As (fake) root, GNU tar restores directory modes with fchmodat(AT_SYMLINK_NOFOLLOW),
-                // which fails with ENOENT under proot on newer kernels and fails the extraction (mise.run).
-                "TAR_OPTIONS=--no-same-permissions",
                 // mise's default npm installer hardlinks packages out of its store in ~/.cache/mise; under proot
                 // (--link2symlink) those become symlinks into the store, and `mise cache clear` after installs and
                 // updates then breaks them (Grok: "no platform binary installed"). npm copies the files.
@@ -258,15 +256,12 @@ class Proot(
                 "DISABLE_AUTOUPDATER=1",
                 "OPENCODE_DISABLE_AUTOUPDATE=1",
                 "GROK_DISABLE_AUTOUPDATER=1",
-                // Claude Code's cross-session messaging (its internal switch, undocumented): proot sends opens of
-                // /proc/*/uid_map to /dev/null, for bwrap's writes, so Claude reads an empty map, takes it for a user
-                // namespace without one, and greets every start with a warning that messaging is off.
-                "CLAUDE_CODE_HARBOR_KITE=0",
                 "BROWSER=xdg-open",
                 // The launcher's editor; yazi and git open files with it. Its shim falls back to micro.
                 "EDITOR=$EDIT_COMMAND",
                 "VISUAL=$EDIT_COMMAND",
                 "XDG_RUNTIME_DIR=$GUEST_RUNTIME_DIR",
+                "DBUS_SESSION_BUS_ADDRESS=${SessionBus.ADDRESS}",
                 "WAYLAND_DISPLAY=${waylandSocket.name}",
                 "XDG_SESSION_TYPE=wayland",
                 "GDK_BACKEND=wayland",
@@ -297,10 +292,20 @@ class Proot(
         }
     }
 
-    /** A guest `sh -c [script]`, stderr merged into stdout. Needs [prepare] to have run; fails while Linux is [stopped]. */
-    fun process(script: String): ProcessBuilder {
+    /**
+     * A guest `sh -c [script]`, stderr merged into stdout. Needs [prepare] to have run; fails while Linux is [stopped].
+     *
+     * What the script leaves running is killed when it exits (--kill-on-exit), so a widget's or an agent's command
+     * can't pile up background processes. [keepChildren] is for launching an app: one whose launcher starts the real
+     * program and exits (VS Code's `code`) lost its window a moment after it opened. proot then stays until the last
+     * of them is gone, and exits with that one's status instead of the script's. [killAll] ends them like any other.
+     */
+    fun process(
+        script: String,
+        keepChildren: Boolean = false,
+    ): ProcessBuilder {
         if (stopped) throw java.io.IOException("Linux is stopped")
-        return ProcessBuilder(command(script)).apply {
+        return ProcessBuilder(command(script, keepChildren)).apply {
             environment().apply {
                 clear()
                 put("PROOT_LOADER", File(nativeDir, "libproot-loader.so").path)
