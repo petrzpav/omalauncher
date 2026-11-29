@@ -810,7 +810,7 @@ object Builtins {
                 Builtin(2, 2) { a ->
                     val item = a.args[0]
                     val q = a.str(1)
-                    val s = maxOf(matchScore(rankName(item), q), rankAlias(item)?.let { matchScore(it, q) } ?: 0)
+                    val s = maxOf(matchScore(rankName(item), q), aliasScore(rankAlias(item), q))
                     bool(isStrongMatch(s, q))
                 },
             // flatten(list): one level of lists in lists; owl 9 takes how many levels.

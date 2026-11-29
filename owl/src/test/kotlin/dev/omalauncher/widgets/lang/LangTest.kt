@@ -1783,7 +1783,10 @@ class LangTest {
         compileError("widget {\n meta { owl: 13 }\n Text { text: 1; onTap: notification(\"clear\", \"k\") } }").let { assertTrue(it, it.contains("notification(\"clear\")")) }
         compileError("widget {\n meta { owl: 13 }\n Text { text: 1; onTap: notification(\"reply\", \"k\") } }").let { assertTrue(it, it.contains("notification(\"reply\", key, text)")) }
         compileError("widget {\n meta { owl: 13 }\n Text { text: 1; onTap: notification(\"open\") } }").let { assertTrue(it, it.contains("notification(\"open\", key)")) }
-        assertTrue(compileError("widget {\n meta { owl: 13 }\n Text { text: 1; onTap: settings(\"hotspot\") } }").contains("settings takes"))
+        assertTrue(compileError("widget {\n meta { owl: 13 }\n Text { text: 1; onTap: settings(\"gestures\") } }").contains("settings takes"))
+        // In this fork also the screens search finds settings by, and Android's settings search with what to search for.
+        Compiler.compile("widget {\n meta { owl: 13 }\n Text { text: 1; onTap: { settings(\"hotspot\"); settings(\"storage\"); settings(\"search\"); settings(\"search:wifi\") } } }")
+        assertTrue(compileError("widget {\n meta { owl: 13 }\n Text { text: 1; onTap: settings(\"storage:x\") } }").contains("settings takes"))
         assertTrue(compileError("widget {\n meta { owl: 13 }\n Text { text: 1; onTap: volume(30, \"call\") } }").contains("volume's stream is"))
     }
 

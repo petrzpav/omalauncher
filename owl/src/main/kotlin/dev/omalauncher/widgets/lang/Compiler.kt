@@ -1538,7 +1538,9 @@ class Compiler private constructor(
                 val args = call.args.map { ex(it, scope) }
                 ACTION_WORDS[call.name]?.let { w ->
                     val c = (args.firstOrNull()?.const as? Str)?.v
-                    if (c != null && c !in w.words && !(w.numbers && c.toDoubleOrNull() != null)) fail(w.message, call.pos)
+                    // settings("search:" + text) in this fork, like launcher("page:0"): a word with what it searches for.
+                    val searchFor = call.name == "settings" && c?.startsWith("search:") == true
+                    if (c != null && c !in w.words && !searchFor && !(w.numbers && c.toDoubleOrNull() != null)) fail(w.message, call.pos)
                     w.forms[c]?.let { (arity, usage) -> if (call.args.size !in arity) fail("it's $usage", call.pos) }
                     // A word newer than its action, like notification("reply"), needs the level it came with.
                     if ("${call.name}(\"$c\")" in SINCE) since("${call.name}(\"$c\")", call.pos)

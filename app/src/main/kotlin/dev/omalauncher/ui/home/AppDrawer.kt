@@ -81,8 +81,9 @@ internal sealed interface AppHit {
     val spoken: String get() = label
 
     /**
-     * Another name search matches: a work app's own name with "work" added, so "work" or "whatsapp work"
-     * finds it; a clone's with "clone".
+     * Other names search matches, a line each: a work app's own name with "work" added, so "work" or "whatsapp work"
+     * finds it; a clone's with "clone"; and in this fork an Android app's English name where the phone names it in
+     * another language, so "settings" finds Nastavení.
      */
     val alias: String? get() = null
 
@@ -105,7 +106,7 @@ internal sealed interface AppHit {
         override val key get() = "a:" + app.key
         override val label get() = app.label
         override val spoken get() = app.spoken
-        override val alias get() = if (app.profile != null) "${app.label} ${if (app.clone) "clone" else "work"}" else null
+        override val alias get() = searchAlias(app.label, app.english, app.profile?.let { if (app.clone) "clone" else "work" })
 
         override val hasDot get() = NotificationDots.has(app.component.packageName, app.profile)
 
@@ -134,6 +135,16 @@ internal sealed interface AppHit {
         override fun paused(runtime: Runtime) = runtime.androidApps.paused(shortcut.profile)
     }
 }
+
+/**
+ * [AppHit.alias] for an app named [label], a line per name: with a [badge] (work, clone) its name and its [english]
+ * one each with the badge, else the English name alone; null for neither.
+ */
+internal fun searchAlias(
+    label: String,
+    english: String?,
+    badge: String?,
+): String? = listOfNotNull(badge?.let { "$label $it" }, english?.let { if (badge != null) "$it $badge" else it }).joinToString("\n").ifEmpty { null }
 
 internal fun allApps(runtime: Runtime): List<AppHit> =
     runtime.widgets.apps().map { AppHit.Owl(it) } + runtime.linuxApps.apps.map { AppHit.Linux(it) } + runtime.androidApps.apps.map { AppHit.Android(it) } +

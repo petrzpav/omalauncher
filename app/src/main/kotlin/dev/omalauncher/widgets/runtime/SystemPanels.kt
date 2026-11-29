@@ -19,10 +19,13 @@ class SystemPanels(
         playing: String? = null,
     ) {
         if (page == "output" && outputSwitcher(playing)) return
+        // In this fork, settings("search:" + text): Android's settings search with the text searched for, as Settings' own
+        // search box opens it (Google's settings search reads it as "query"; one that doesn't opens empty).
+        val query = if (page.startsWith(SEARCH_FOR)) page.removePrefix(SEARCH_FOR) else null
         // The first the phone has: a panel (a sheet over home) where Android has one, else the settings screen.
-        for (action in PAGES[page] ?: return) {
+        for (action in PAGES[if (query != null) "search" else page] ?: return) {
             try {
-                context.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                context.startActivity(Intent(action).apply { if (query != null) putExtra("query", query) }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 return
             } catch (e: ActivityNotFoundException) {
                 continue
@@ -51,6 +54,7 @@ class SystemPanels(
 
     private companion object {
         const val SYSTEM_UI = "com.android.systemui"
+        const val SEARCH_FOR = "search:"
         const val ACTION_MEDIA_OUTPUT = "com.android.systemui.action.LAUNCH_MEDIA_OUTPUT_DIALOG"
         const val ACTION_SYSTEM_MEDIA_OUTPUT = "com.android.systemui.action.LAUNCH_SYSTEM_MEDIA_OUTPUT_DIALOG"
 
@@ -74,6 +78,34 @@ class SystemPanels(
                 "dark" to listOf("android.settings.DARK_THEME_SETTINGS", Settings.ACTION_DISPLAY_SETTINGS),
                 "battery" to listOf(Settings.ACTION_BATTERY_SAVER_SETTINGS),
                 "notifications" to listOf("android.settings.NOTIFICATION_SETTINGS", Settings.ACTION_SETTINGS),
+                // In this fork, the screens a search finds settings by; each falls back to a screen every phone has.
+                "apps" to listOf(Settings.ACTION_APPLICATION_SETTINGS),
+                "defaults" to listOf(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS, Settings.ACTION_APPLICATION_SETTINGS),
+                "home" to listOf(Settings.ACTION_HOME_SETTINGS, Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS),
+                "storage" to listOf(Settings.ACTION_INTERNAL_STORAGE_SETTINGS),
+                "security" to listOf(Settings.ACTION_SECURITY_SETTINGS),
+                "privacy" to listOf(Settings.ACTION_PRIVACY_SETTINGS, Settings.ACTION_SECURITY_SETTINGS),
+                "lockscreen" to listOf("android.settings.LOCK_SCREEN_SETTINGS", Settings.ACTION_SECURITY_SETTINGS),
+                "fingerprint" to listOf("android.settings.FINGERPRINT_SETTINGS", Settings.ACTION_SECURITY_SETTINGS),
+                "accessibility" to listOf(Settings.ACTION_ACCESSIBILITY_SETTINGS),
+                "language" to listOf(Settings.ACTION_LOCALE_SETTINGS),
+                "keyboard" to listOf(Settings.ACTION_INPUT_METHOD_SETTINGS),
+                "date" to listOf(Settings.ACTION_DATE_SETTINGS),
+                "accounts" to listOf(Settings.ACTION_SYNC_SETTINGS),
+                "users" to listOf("android.settings.USER_SETTINGS", Settings.ACTION_SETTINGS),
+                "about" to listOf(Settings.ACTION_DEVICE_INFO_SETTINGS),
+                "update" to listOf("android.settings.SYSTEM_UPDATE_SETTINGS", Settings.ACTION_DEVICE_INFO_SETTINGS),
+                "developer" to listOf(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, Settings.ACTION_DEVICE_INFO_SETTINGS),
+                "hotspot" to listOf("android.settings.TETHER_SETTINGS", Settings.ACTION_WIRELESS_SETTINGS),
+                "vpn" to listOf(Settings.ACTION_VPN_SETTINGS),
+                "mobile" to listOf(Settings.ACTION_DATA_ROAMING_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS),
+                "nightlight" to listOf(Settings.ACTION_NIGHT_DISPLAY_SETTINGS, Settings.ACTION_DISPLAY_SETTINGS),
+                "rotate" to listOf("android.settings.AUTO_ROTATE_SETTINGS", Settings.ACTION_DISPLAY_SETTINGS),
+                "text" to listOf("android.settings.TEXT_READING_SETTINGS", Settings.ACTION_DISPLAY_SETTINGS),
+                "power" to listOf(Intent.ACTION_POWER_USAGE_SUMMARY, Settings.ACTION_BATTERY_SAVER_SETTINGS),
+                "payments" to listOf(Settings.ACTION_NFC_PAYMENT_SETTINGS, Settings.ACTION_NFC_SETTINGS),
+                "wallpaper" to listOf("android.settings.WALLPAPER_SETTINGS", Settings.ACTION_DISPLAY_SETTINGS),
+                "search" to listOf(Settings.ACTION_APP_SEARCH_SETTINGS, Settings.ACTION_SETTINGS),
             )
     }
 }

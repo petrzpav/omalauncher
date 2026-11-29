@@ -5,7 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
+import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
+import android.content.res.Configuration
 import android.content.pm.LauncherApps.ShortcutQuery
 import android.content.pm.ShortcutInfo
 import android.net.Uri
@@ -23,6 +25,8 @@ import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
 import android.util.Log
+import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -37,6 +41,7 @@ import dev.omalauncher.ui.iconMask
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -55,6 +60,12 @@ data class AndroidApp(
     val system: Boolean = false,
     /** [user] is a clone profile, holding a second copy of an app the owner has too, rather than a work profile. */
     val clone: Boolean = false,
+    /**
+     * Its name in English where the phone's language names it otherwise ("Settings" beside "Nastavení"), for search
+     * to find it by either (in this fork); null where the phone is in English, the app has no English name of its own,
+     * or it's the same.
+     */
+    val english: String? = null,
 ) {
     /** Stable across restarts and unique across profiles; icons, usage and pinned apps go by it. */
     val key get() = androidAppKey(component, profile)
@@ -239,6 +250,9 @@ class AndroidAppCatalog(
     private val iconDispatcher = Dispatchers.IO.limitedParallelism(4)
     private var loading: Job? = null
 
+    /** Reading apps' English names, behind [loading] and apart from it, so a shortcut change meanwhile doesn't reload everything; a new listing starts it over. */
+    private var naming: Job? = null
+
     /** Whether the last load could list [shortcuts]: only while this is the default home app. Long-press menus offer app shortcuts only then too. */
     var listsShortcuts by mutableStateOf(false)
         private set
@@ -268,6 +282,51 @@ class AndroidAppCatalog(
 
     /** Which [iconPack] each app's icon in [icons] was drawn with; one drawn with another is drawn again. */
     private val drawnWith = HashMap<String, String?>()
+
+    /**
+     * Apps' English names by [englishKey], "" for none, for [AndroidApp.english]: read from each app's own strings
+     * once, behind its label and icon, and again only once it's updated (its APK's path changes then).
+     */
+    private val englishNames = ConcurrentHashMap<String, String>()
+
+    private fun englishKey(info: LauncherActivityInfo) = info.componentName.flattenToString() + "|" + info.applicationInfo.sourceDir
+
+    /** Whether the phone's language is another than English, when apps' English names are worth reading. */
+    private fun translated() = context.resources.configuration.locales[0].language != Locale.ENGLISH.language
+
+    /** [label]'s English name, as read for [info]; null where there's none, or it's [label] itself. */
+    private fun englishOf(
+        info: LauncherActivityInfo,
+        label: String,
+    ): String? = englishNames[englishKey(info)]?.takeIf { it.isNotEmpty() && !it.equals(label, ignoreCase = true) }
+
+    /**
+     * The name [info] has in English, from the app's own strings as Android resolves them for English: the activity's
+     * label, else the app's. "" for a label the app gives as plain text, the same in every language; null where it
+     * couldn't be read this time, to try again at the next reload. Not on the main thread: it opens the app's resources.
+     */
+    private fun readEnglish(info: LauncherActivityInfo): String? {
+        val app = info.applicationInfo
+        // Before Android 13 an app is read through its package in the launcher's own profile, which may not have it.
+        if (Build.VERSION.SDK_INT < 33 && info.user != Process.myUserHandle()) return ""
+        return try {
+            val activity = if (Build.VERSION.SDK_INT >= 31) info.activityInfo else context.packageManager.getActivityInfo(info.componentName, 0)
+            if (activity.nonLocalizedLabel != null) return ""
+            val res = activity.labelRes.takeIf { it != 0 } ?: if (app.nonLocalizedLabel != null) return "" else app.labelRes
+            if (res == 0) return ""
+            // A copy of the configuration for the app's own resources, never the launcher's, whose labels stay in the phone's language.
+            val english = Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) }
+            val resources =
+                if (Build.VERSION.SDK_INT >= 33) {
+                    context.packageManager.getResourcesForApplication(app, english)
+                } else {
+                    context.createPackageContext(app.packageName, 0).createConfigurationContext(english).resources
+                }
+            resources.getText(res).toString().trim()
+        } catch (e: Exception) {
+            null
+        }
+    }
 
     /** Icon edge in px: the drawer's 52dp icon at this screen's density. */
     private val iconPx = (52 * context.resources.displayMetrics.density).toInt().coerceAtLeast(48)
@@ -575,7 +634,10 @@ class AndroidAppCatalog(
                                         .onFailure { Log.w(TAG, "cannot list apps in $user", it) }
                                         .getOrDefault(emptyList())
                                         .filter { it.componentName.packageName != context.packageName }
-                                        .map { it to AndroidApp(it.label.toString(), it.componentName, user, profile, it.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0, clone = clone) }
+                                        .map {
+                                            val label = it.label.toString()
+                                            it to AndroidApp(label, it.componentName, user, profile, it.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0, clone = clone, english = englishOf(it, label))
+                                        }
                                 }
                                 // The same app in two profiles: the owner's one first.
                                 .sortedWith(compareBy({ it.second.label.lowercase() }, { it.second.profile != null }))
@@ -617,6 +679,28 @@ class AndroidAppCatalog(
                 // Apps change a shortcut's icon without an update, so these are drawn again each time; there are only a few.
                 for ((info, shortcut) in made) {
                     if (info != null) loadIcon(shortcut.key, shortcut.profile, shortcut.clone) { launcherApps.getShortcutIconDrawable(info, context.resources.displayMetrics.densityDpi) }
+                }
+                // English names last, behind the labels and icons, for apps not read before: the first start reads them
+                // all, a few seconds in the background, and later ones only what was installed or updated since.
+                // Started over for this list, and only once it's listed: a listing that fails leaves one under way to finish.
+                naming?.cancel()
+                val unread = if (translated()) infos.filter { !englishNames.containsKey(englishKey(it.first)) } else emptyList()
+                if (unread.isNotEmpty()) {
+                    naming =
+                        scope.launch {
+                            withContext(Dispatchers.IO) {
+                                for ((info, _) in unread) {
+                                    ensureActive()
+                                    readEnglish(info)?.let { englishNames[englishKey(info)] = it }
+                                }
+                            }
+                            val named = infos.map { (info, app) -> app.copy(english = englishOf(info, app.label)) }
+                            // Only over the list these were read for: a reload since lists apps of its own.
+                            if (named != apps.toList() && apps.toList() == infos.map { it.second }) {
+                                apps.clear()
+                                apps += named
+                            }
+                        }
                 }
             }
     }

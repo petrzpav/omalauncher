@@ -70,6 +70,20 @@ fun matchScore(
     query: String,
 ): Int = score(foldAccents(name), Query(query))
 
+/**
+ * How well [alias] matches [query]: each of its lines is a name of its own (a work app's "WhatsApp work", an app's
+ * English name where the phone names it in another language), scored alone, the best of them counting.
+ */
+fun aliasScore(
+    alias: String?,
+    query: String,
+): Int = if (alias == null) 0 else aliasScore(alias, Query(query))
+
+private fun aliasScore(
+    alias: String,
+    query: Query,
+): Int = if ('\n' !in alias) score(foldAccents(alias), query) else alias.split('\n').maxOf { score(foldAccents(it), query) }
+
 /** [matchScore] for a name [n] that's folded already. */
 private fun score(
     n: String,
@@ -120,7 +134,7 @@ fun isStrongMatch(
 
 /**
  * [items] that match [query], best first; [boost] (0–99, e.g. from recent use) breaks ties within a tier.
- * An [alias] matches too, scored on its own, so it adds matches without demoting what [name] matches.
+ * An [alias] matches too, scored on its own (each of its lines alone), so it adds matches without demoting what [name] matches.
  */
 fun <T> rankMatches(
     items: List<T>,
@@ -136,7 +150,7 @@ fun <T> rankMatches(
     for (item in items) {
         val n = name(item)
         val folded = foldAccents(n)
-        val s = maxOf(score(folded, q), alias(item)?.let { score(foldAccents(it), q) } ?: 0)
+        val s = maxOf(score(folded, q), alias(item)?.let { aliasScore(it, q) } ?: 0)
         if (s > 0) hits += Ranked(item, s, s + boost(item).coerceIn(0, 99), n.length, folded)
     }
     hits.sortWith(compareByDescending<Ranked<T>> { it.order }.thenBy { it.length }.thenBy { it.folded })

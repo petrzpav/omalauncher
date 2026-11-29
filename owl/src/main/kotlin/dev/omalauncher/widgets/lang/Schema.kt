@@ -417,7 +417,14 @@ internal const val AIRPODS_COMMAND = "read and change the AirPods connected to t
 internal val AIRPODS_MODES = setOf("off", "anc", "transparency", "adaptive")
 
 /** settings("...")'s pages. */
-internal val SETTINGS_PAGES = setOf("internet", "wifi", "bluetooth", "airplane", "data", "location", "cast", "nfc", "volume", "output", "sound", "dnd", "display", "dark", "battery", "notifications")
+internal val SETTINGS_PAGES =
+    setOf("internet", "wifi", "bluetooth", "airplane", "data", "location", "cast", "nfc", "volume", "output", "sound", "dnd", "display", "dark", "battery", "notifications") +
+        // In this fork also the screens a search finds settings by, as Spotlight does.
+        setOf(
+            "apps", "defaults", "home", "storage", "security", "privacy", "lockscreen", "fingerprint", "accessibility", "language", "keyboard",
+            "date", "accounts", "users", "about", "update", "developer", "hotspot", "vpn", "mobile", "nightlight", "rotate", "text",
+            "power", "payments", "wallpaper", "search",
+        )
 
 internal val ACTION_WORDS =
     mapOf(
