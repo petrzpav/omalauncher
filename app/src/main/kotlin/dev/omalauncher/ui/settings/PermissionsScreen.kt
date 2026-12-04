@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.omalauncher.net.LocalNetwork
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
+import dev.omalauncher.system.declares
 import dev.omalauncher.system.hasPermission
 import dev.omalauncher.ui.ActionsRow
 import dev.omalauncher.ui.BracketAction
@@ -36,10 +37,10 @@ import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.appDetails
 import dev.omalauncher.ui.card
 import dev.omalauncher.ui.rememberAskPermission
+import dev.omalauncher.ui.rememberAskPermissions
 import dev.omalauncher.widgets.runtime.PhoneCalls
 import dev.omalauncher.widgets.runtime.VoipCalls
 
-/** One thing Android lets the launcher do, as a row: whether it may, and the way to switch it. */
 private class Permission(
     @StringRes val title: Int,
     val uses: String,
@@ -48,25 +49,20 @@ private class Permission(
     val turnOff: () -> Unit,
 )
 
-/**
- * Every permission the launcher has, on or off, from settings. Android keeps the switches: turning one on asks with
- * its dialog or opens its page, and turning one off always opens its page, as an app can't give one back itself.
- * Only what this Android version has is listed. Each is read again as the screen comes back, since that's where
- * they change.
- */
+/** Android keeps the switches: an app can't give a permission back itself, so turning one off opens its page. */
 @Composable
 fun PermissionsScreen(
     runtime: Runtime,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    // Bumped to read every grant again: back from Android's settings, or a dialog answered.
     var tick by remember { mutableIntStateOf(0) }
     val changed = {
         tick++
         runtime.location.recheck()
         runtime.calendar.recheck()
         runtime.widgets.calls.recheck()
+        runtime.widgets.sms.recheck()
         runtime.widgets.airpods.recheck()
         runtime.widgets.volume.recheck()
     }
@@ -87,6 +83,7 @@ fun PermissionsScreen(
     val askCallLog = rememberAskPermission(Manifest.permission.READ_CALL_LOG, then = answered)
     val askContacts = rememberAskPermission(Manifest.permission.READ_CONTACTS, then = answered)
     val askCalling = rememberAskPermission(Manifest.permission.CALL_PHONE, then = answered)
+    val askSms = rememberAskPermissions(listOf(Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS), then = answered)
 
     @SuppressLint("InlinedApi")
     val askBluetooth = rememberAskPermission(Manifest.permission.BLUETOOTH_CONNECT, then = answered)
@@ -122,13 +119,23 @@ fun PermissionsScreen(
                     askCalendar,
                     appDetails,
                 ),
-                // The Play build has no call log: it keeps the phone's calls from their notifications instead.
-                if (PhoneCalls.callLogDeclared(context)) {
+                if (context.declares(Manifest.permission.READ_CALL_LOG)) {
                     Permission(
                         R.string.permissions_call_log,
                         stringResource(R.string.permissions_call_log_uses),
                         context.hasPermission(Manifest.permission.READ_CALL_LOG),
                         askCallLog,
+                        appDetails,
+                    )
+                } else {
+                    null
+                },
+                if (context.declares(Manifest.permission.READ_SMS)) {
+                    Permission(
+                        R.string.permissions_sms,
+                        stringResource(R.string.permissions_sms_uses),
+                        context.hasPermission(Manifest.permission.READ_SMS) && context.hasPermission(Manifest.permission.SEND_SMS),
+                        askSms,
                         appDetails,
                     )
                 } else {
@@ -148,8 +155,6 @@ fun PermissionsScreen(
                     askCalling,
                     appDetails,
                 ),
-                // Calls kept from notifications for phone apps: listed once a phone app's tap first turned it on. Off stops
-                // it and forgets them; on keeps calls again from then.
                 if (VoipCalls.asked(context)) {
                     Permission(
                         R.string.permissions_kept_calls,
@@ -211,7 +216,6 @@ fun PermissionsScreen(
                 ),
             )
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            // For Files and Linux, so only with Linux there.
             if (runtime.bootstrap.wanted) PhoneFoldersRow(runtime.phoneFolders)
             BasicText(stringResource(R.string.permissions_note), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
             for (row in rows) PermissionRow(row)
@@ -224,7 +228,6 @@ private fun PermissionRow(row: Permission) {
     SwitchRow(stringResource(row.title), stringResource(if (row.granted) R.string.permissions_on else R.string.permissions_off, row.uses), row.granted, row.turnOn, row.turnOff)
 }
 
-/** Something to turn on or off, as a card: [title], [status] in green while [on], and the button for the other way. */
 @Composable
 internal fun SwitchRow(
     title: String,

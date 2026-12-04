@@ -2,7 +2,7 @@
 
 Part of the widget docs: README.md, one folder up, comes first, and paths here are from the widgets folder.
 
-`meta { owl: N }` is the language version a file needs; this launcher has 28, and without `meta` it's 1. Declare
+`meta { owl: N }` is the language version a file needs; this launcher has 29, and without `meta` it's 1. Declare
 the highest level of what the file uses: using something from a later level than the file declares is an error,
 and a launcher older than the level says "update the launcher" instead of failing on what it doesn't know. Declaring
 higher than the file needs only shuts out older launchers: a store widget at the lowest level that works reaches the most phones.
@@ -47,3 +47,4 @@ higher than the file needs only shuts out older launchers: a store widget at the
 - **26**: `appAction("voice", key)`, an owl app changed by talking to the agent in Voice; in this fork also `android.windows`, and `open(w.key)` bringing one of its windows to the front; a widget's or a face's `notification:` and `onNotification`; `android.calls` and `calls`; `x = paste()`, the clipboard's text; `android.settings`, the Settings app's settings for a search
 - **27**: a file whose `strings` has a set for a right-to-left language (`ar`, `fa`, `he`, `ur` and the others docs/declarations.md lists) is laid out right to left on a phone in that language; see Right to left in docs/declarations.md
 - **28**: 4000 drawing calls per frame and 64 images on show at once, where launchers before it stop at 2000 and 32 (see Limits in README.md); no new names
+- **29**: Input's `font`; `android.sms` and `sms`; and in Simon's launcher `android.calls`, `calls` and `x = paste()`, which this fork has had since 26

@@ -33,12 +33,14 @@ and an optional Arch Linux ARM next to your phone apps, without root.
 
 | | Feature | What it does |
 |---|---|---|
-| 📞 | **Phone app with calls from every app** | `android.calls` and an example owl app, [`phone.owl`](../app/src/main/assets/widgets/examples/phone.owl): one call history for the phone, WhatsApp and Messenger, by day, as on an iPhone. Calls from other apps are recorded from their call notifications. It has contact search, a keypad and callback through the app the call came from (a WhatsApp call starts a WhatsApp call). Swipe a call to delete it, with five seconds to undo. ([#321](https://github.com/SimonSchubert/omalauncher/issues/321)) |
 | 🎵 | **Linux players in Android's media controls** | `omalauncher media set …` shows what a Linux player plays on the lock screen, in the shade, on a watch, on headset and AirPods buttons, and in the car over Bluetooth. ([#267](https://github.com/SimonSchubert/omalauncher/pull/267)) |
 | 🚗 | **Android Auto** | The launcher shows up as a media app in Android Auto. A Linux player takes audio focus, so the car switches to it and a call pauses it. It has −30 s / +30 s buttons, and "play on Omalauncher" works by voice. |
 | 🪟 | **`android.windows`** | A widget can list the open Linux windows and bring one to the front with `open(w.key)`, for example the terminal an agent is running in. ([#286](https://github.com/SimonSchubert/omalauncher/pull/286)) |
 | 🔍 | **Search like Spotlight** | The drawer's search finds apps by their English names as well, so on a Czech phone "camera" finds Fotoaparát. `android.settings` lists every setting of the phone's Settings app, about 1,300 on a Pixel, in the phone's language and in English, read from the Settings app's own screens, because Android keeps its settings index to system apps. `settings(...)` opens 27 more of Android's settings screens, and `settings("search:" + text)` opens Android's own settings search with the text already filled in. With these, a drawer can search apps, contacts, settings, calendar and the web from one bar. The full settings list works best on a Pixel or a phone with near-stock Settings. |
 | 🔔 | **A widget's own notification** | `notification:` and `onNotification`: a notification that stays and changes, with a countdown Android keeps running on the lock screen and up to three buttons. A timer can be paused from the lock screen. ([#280](https://github.com/SimonSchubert/omalauncher/pull/280)) |
+
+The phone app with calls from every app ([#321](https://github.com/SimonSchubert/omalauncher/issues/321)) started here and is
+upstream since 1.15.0.
 
 The widget docs that ship in the app describe all of these, so agents on the phone can use them
 (the [OWL docs](../app/src/main/assets/widgets/docs/), marked "in this fork" where they differ).

@@ -5,11 +5,6 @@ import android.os.Bundle
 import android.service.media.MediaBrowserService
 import dev.omalauncher.App
 
-/**
- * What a Linux player plays ([LinuxMedia], `omalauncher media`), for Android Auto and other media browsers (petrzpav's
- * fork): Android Auto lists only apps with a media browser service, and drives the player through the session this
- * hands it. The list is what plays now, one track, or nothing while nothing is set.
- */
 class LinuxMediaBrowserService : MediaBrowserService() {
     private val media get() = (application as App).runtime.linuxMedia
 
@@ -24,10 +19,6 @@ class LinuxMediaBrowserService : MediaBrowserService() {
         super.onDestroy()
     }
 
-    /**
-     * No root for System UI's media resumption (EXTRA_RECENT): its card would outlive `media clear`, with a play button
-     * that has no player to reach.
-     */
     override fun onGetRoot(
         clientPackageName: String,
         clientUid: Int,

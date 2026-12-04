@@ -62,6 +62,9 @@
     <string name="permissions_calendar_uses">رویدادهای شما، فقط خواندن · ابزارک‌های تقویم · عامل‌ها با ⁨omalauncher calendar⁩</string>
     <string name="permissions_call_log">سابقهٔ تماس‌ها</string>
     <string name="permissions_call_log_uses">تماس‌های شما، و حذف آن‌هایی که کنار می‌زنید · برنامه‌های تلفن</string>
+    <string name="permissions_sms">پیامک‌ها</string>
+    <string name="permissions_sms_uses">پیامک‌های شما، و ارسال آن‌هایی که می‌نویسید · برنامه‌ها و ویجت‌های پیام</string>
+    <string name="permissions_restricted_settings">روی ⋮ › اجازه دادن به تنظیمات محدودشده بزن و دوباره امتحان کن</string>
     <string name="permissions_contacts">مخاطبین</string>
     <string name="permissions_contacts_uses">نام‌ها و شماره‌ها، فقط خواندن · برنامه‌های تلفن</string>
     <string name="permissions_phone">تماس‌های تلفنی</string>
@@ -79,6 +82,10 @@
     <string name="settings_android_subtitle">تنظیمات سیستم تلفن</string>
     <string name="settings_licenses">پروانه‌ها</string>
     <string name="settings_licenses_subtitle">نرم‌افزارهای متن‌باز در Omalauncher</string>
+    <string name="settings_hall_of_fame">تالار مشاهیر</string>
+    <string name="hall_of_fame_empty">هنوز پستی نیست</string>
+    <string name="hall_of_fame_offline">بارگیری پست‌ها از X ممکن نشد</string>
+    <string name="hall_of_fame_intro">فهرستی گزیده از صفحه‌های خانه و چیدمان‌های جالب جامعه. می‌خواهی مال تو هم اینجا باشد؟ %1$s را در X تگ کن.</string>
 
     <!-- %1$s is what the running update does, like "upgrading packages". -->
     <string name="settings_system_updating">به‌روزرسانی سیستم: ⁨%1$s⁩…</string>

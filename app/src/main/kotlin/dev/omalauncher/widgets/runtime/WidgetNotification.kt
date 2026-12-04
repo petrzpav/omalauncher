@@ -8,10 +8,6 @@ import dev.omalauncher.widgets.lang.Obj
 import dev.omalauncher.widgets.lang.Str
 import dev.omalauncher.widgets.lang.Value
 
-/**
- * A widget's `notification:` as the launcher shows it: [until] counts down to a Unix time and [since] up from one,
- * both on a clock Android runs, so it keeps time on the lock screen without the widget redrawing.
- */
 data class WidgetNotification(
     val title: String,
     val text: String?,
@@ -19,13 +15,11 @@ data class WidgetNotification(
     val since: Double?,
     val buttons: List<Button>,
 ) {
-    /** A button's words, and the `value` onNotification gets when it's pressed. */
     data class Button(
         val text: String,
         val value: Value,
     )
 
-    /** What a widget's notification: works out to: one to show, or none, and what's wrong with it. */
     data class Parsed(
         val notification: WidgetNotification?,
         val error: String? = null,
@@ -35,7 +29,6 @@ data class WidgetNotification(
         private val FIELDS = listOf("title", "text", "until", "since", "buttons")
         private val BUTTON_FIELDS = listOf("text", "value")
 
-        /** [v] as a notification: a map shows one, titled [name] unless it says otherwise; null or false shows none. */
         fun of(
             v: Value,
             name: String,
@@ -72,13 +65,11 @@ data class WidgetNotification(
             return Parsed(WidgetNotification(title, text, until, since, made))
         }
 
-        /** A time field's seconds; absent, null or 0 is none. */
         private fun time(
             v: Obj,
             field: String,
         ) = (v.fields[field] as? Num)?.v?.takeIf { it > 0 && it.isFinite() }
 
-        /** A time field that holds something other than a time: text, a list, a negative number. */
         private fun notTime(
             v: Obj,
             field: String,

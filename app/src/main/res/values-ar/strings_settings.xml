@@ -66,6 +66,9 @@
     <string name="permissions_calendar_uses">أحداثك، للقراءة فقط · أدوات التقويم · الوكلاء عبر omalauncher calendar</string>
     <string name="permissions_call_log">سجل المكالمات</string>
     <string name="permissions_call_log_uses">مكالماتك، وحذف ما تسحبه جانبا · تطبيقات الهاتف</string>
+    <string name="permissions_sms">الرسائل النصية</string>
+    <string name="permissions_sms_uses">رسائلك النصية، وإرسال ما تكتبه · تطبيقات وأدوات الرسائل</string>
+    <string name="permissions_restricted_settings">اضغط ⋮ › السماح بالإعدادات المقيّدة، ثم حاول مجددًا</string>
     <string name="permissions_contacts">جهات الاتصال</string>
     <string name="permissions_contacts_uses">الأسماء والأرقام، للقراءة فقط · تطبيقات الهاتف</string>
     <string name="permissions_phone">المكالمات الهاتفية</string>
@@ -83,6 +86,10 @@
     <string name="settings_android_subtitle">إعدادات نظام الهاتف</string>
     <string name="settings_licenses">التراخيص</string>
     <string name="settings_licenses_subtitle">البرامج مفتوحة المصدر في Omalauncher</string>
+    <string name="settings_hall_of_fame">قاعة المشاهير</string>
+    <string name="hall_of_fame_empty">لا توجد منشورات بعد</string>
+    <string name="hall_of_fame_offline">تعذّر تحميل المنشورات من X</string>
+    <string name="hall_of_fame_intro">قائمة مختارة من الشاشات الرئيسية والإعدادات الرائعة من المجتمع. تريد أن تظهر شاشتك هنا؟ أشر إلى %1$s على X.</string>
 
     <!-- %1$s is what the running update does, like "upgrading packages". -->
     <string name="settings_system_updating">جارٍ تحديث النظام: ⁨%1$s⁩…</string>

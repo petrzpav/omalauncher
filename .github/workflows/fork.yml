@@ -46,6 +46,14 @@ jobs:
       - name: Build libghostty-vt
         run: scripts/fetch-ghostty-vt.sh
 
+      # sherpa-onnx, the library voice runs on (upstream 1.16.0): the app doesn't compile without it. Built fresh, as
+      # upstream's release.yml does.
+      - name: Build sherpa-onnx
+        run: |
+          cmake=$(sed -n 's/^CMAKE_VERSION=//p' scripts/fetch-sherpa.sh)
+          [ -d "$ANDROID_HOME/cmake/$cmake" ] || yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "cmake;$cmake" >/dev/null
+          JAVA_HOME=$JAVA_HOME_17_X64 scripts/fetch-sherpa.sh
+
       - name: Write the signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.FORK_KEYSTORE_BASE64 }}

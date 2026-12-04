@@ -52,6 +52,9 @@
     <string name="permissions_calendar_uses">acaramu, hanya dibaca · widget kalender · agen dengan omalauncher calendar</string>
     <string name="permissions_call_log">riwayat panggilan</string>
     <string name="permissions_call_log_uses">panggilanmu, dan menghapus yang kamu geser · aplikasi telepon</string>
+    <string name="permissions_sms">SMS</string>
+    <string name="permissions_sms_uses">SMS-mu, dan mengirim yang kamu tulis · aplikasi dan widget pesan</string>
+    <string name="permissions_restricted_settings">ketuk ⋮ › izinkan setelan terbatas, lalu coba lagi</string>
     <string name="permissions_contacts">kontak</string>
     <string name="permissions_contacts_uses">nama dan nomor, hanya dibaca · aplikasi telepon</string>
     <string name="permissions_phone">panggilan telepon</string>
@@ -69,6 +72,10 @@
     <string name="settings_android_subtitle">setelan sistem ponsel</string>
     <string name="settings_licenses">lisensi</string>
     <string name="settings_licenses_subtitle">perangkat lunak open source di Omalauncher</string>
+    <string name="settings_hall_of_fame">hall of fame</string>
+    <string name="hall_of_fame_empty">belum ada postingan</string>
+    <string name="hall_of_fame_offline">tidak dapat memuat postingan dari X</string>
+    <string name="hall_of_fame_intro">daftar pilihan layar beranda dan setup keren dari komunitas. mau punyamu ada di sini? tag %1$s di X.</string>
 
     <string name="settings_system_updating">memperbarui sistem: %1$s…</string>
     <string name="settings_system_update_failed">pembaruan sistem tidak selesai</string>

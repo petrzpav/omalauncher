@@ -30,19 +30,15 @@ class WidgetNotificationTest {
 
     @Test fun aMapIsOne() {
         val n = of("text" to Str("ends 14:35"), "until" to Num(1_800_000_000.0), "buttons" to Lst(listOf(Str("pause"), Obj(mapOf("text" to Str("+1m"), "value" to Obj(mapOf("do" to Str("add")))))))).notification!!
-        // Titled with the widget's name unless it says otherwise.
         assertEquals("timer", n.title)
         assertEquals("ends 14:35", n.text)
         assertEquals(1_800_000_000.0, n.until!!, 0.0)
         assertNull(n.since)
-        // A text button's value is its text.
         assertEquals(listOf(WidgetNotification.Button("pause", Str("pause")), WidgetNotification.Button("+1m", Obj(mapOf("do" to Str("add"))))), n.buttons)
         assertEquals("tea", of("title" to Str("tea"), "since" to Num(1.0)).notification!!.title)
-        // A time of 0 or null is none, as at's is.
         val none = of("until" to Num(0.0), "since" to Null).notification!!
         assertNull(none.until)
         assertNull(none.since)
-        // The same map is the same notification, so it isn't posted again.
         assertEquals(of("title" to Str("tea")), of("title" to Str("tea")))
     }
 
@@ -58,7 +54,6 @@ class WidgetNotificationTest {
         assertTrue(error("buttons" to Lst(listOf(Null))).contains("a button needs its text"))
     }
 
-    /** A widget's services; a press asks for none. */
     private class Nothing : Services {
         override fun browser(
             url: String?,
@@ -114,7 +109,6 @@ class WidgetNotificationTest {
             "widget {\n meta { owl: 26 }\n source now = clock every 1s\n state got = null\n state at = 0\n" +
                 " notification: {title: \"t\", buttons: [\"stop\"]}\n onNotification: { got = value; at = now }\n Text { text: got } }"
         val w = WidgetInstance(Compiler.compile(src), Nothing(), { errors += it })
-        // Off screen the clock hasn't run: the press sets it before onNotification reads it.
         assertEquals(Null, w.read(0))
         val before = Math.floor(System.currentTimeMillis() / 1000.0)
         w.pressNotification(Obj(mapOf("do" to Str("stop"))))

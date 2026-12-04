@@ -6,23 +6,17 @@ import android.content.Intent
 import android.provider.Settings
 import android.util.Log
 
-/**
- * `settings("...")`: Android's own panels and settings screens, for what a launcher may show but not switch itself
- * (Wi-Fi, Bluetooth, airplane mode, Do Not Disturb). Opening them needs no permission.
- */
+/** Android's panels and settings screens need no permission to open. */
 class SystemPanels(
     private val context: Context,
 ) {
-    /** [playing] is the app whose sound `settings("output")` moves; without one, the phone's. */
     fun open(
         page: String,
         playing: String? = null,
     ) {
         if (page == "output" && outputSwitcher(playing)) return
-        // In this fork, settings("search:" + text): Android's settings search with the text searched for, as Settings' own
-        // search box opens it (Google's settings search reads it as "query"; one that doesn't opens empty).
         val query = if (page.startsWith(SEARCH_FOR)) page.removePrefix(SEARCH_FOR) else null
-        // The first the phone has: a panel (a sheet over home) where Android has one, else the settings screen.
+        // Android's settings search takes the text as the "query" extra, as Settings' own search box opens it; one that doesn't read it opens empty.
         for (action in PAGES[if (query != null) "search" else page] ?: return) {
             try {
                 context.startActivity(Intent(action).apply { if (query != null) putExtra("query", query) }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -30,16 +24,13 @@ class SystemPanels(
             } catch (e: ActivityNotFoundException) {
                 continue
             } catch (e: RuntimeException) {
-                // A SecurityException, or whatever else an OEM's settings throw: also called from a posted block, outside any handler's catch.
+                // An OEM's settings may throw anything.
                 Log.w("widgets", "settings($page): ${e.message}")
             }
         }
     }
 
-    /**
-     * Android's output switcher, the sheet its media controls open: System UI's, which takes a broadcast. Not public
-     * API, so only where System UI says it has it; false where it doesn't.
-     */
+    /** Android's output switcher is System UI's, not public API, and takes a broadcast. */
     private fun outputSwitcher(playing: String?): Boolean {
         val intent =
             if (playing != null) {
@@ -58,7 +49,7 @@ class SystemPanels(
         const val ACTION_MEDIA_OUTPUT = "com.android.systemui.action.LAUNCH_MEDIA_OUTPUT_DIALOG"
         const val ACTION_SYSTEM_MEDIA_OUTPUT = "com.android.systemui.action.LAUNCH_SYSTEM_MEDIA_OUTPUT_DIALOG"
 
-        /** Keyed by the words in owl's SETTINGS_PAGES. The hidden actions are on every phone so far; the screen after each is where it isn't. */
+        /** The hidden actions are on every phone so far; the screen after each is where it isn't. */
         val PAGES =
             mapOf(
                 "internet" to listOf(Settings.Panel.ACTION_INTERNET_CONNECTIVITY, Settings.ACTION_WIRELESS_SETTINGS),
@@ -70,7 +61,6 @@ class SystemPanels(
                 "cast" to listOf(Settings.ACTION_CAST_SETTINGS),
                 "nfc" to listOf(Settings.Panel.ACTION_NFC, Settings.ACTION_NFC_SETTINGS),
                 "volume" to listOf(Settings.Panel.ACTION_VOLUME, Settings.ACTION_SOUND_SETTINGS),
-                // Where System UI has no output switcher (see outputSwitcher): pairing and picking a device.
                 "output" to listOf(Settings.ACTION_BLUETOOTH_SETTINGS),
                 "sound" to listOf(Settings.ACTION_SOUND_SETTINGS),
                 "dnd" to listOf("android.settings.ZEN_MODE_SETTINGS", Settings.ACTION_SOUND_SETTINGS),
@@ -78,7 +68,6 @@ class SystemPanels(
                 "dark" to listOf("android.settings.DARK_THEME_SETTINGS", Settings.ACTION_DISPLAY_SETTINGS),
                 "battery" to listOf(Settings.ACTION_BATTERY_SAVER_SETTINGS),
                 "notifications" to listOf("android.settings.NOTIFICATION_SETTINGS", Settings.ACTION_SETTINGS),
-                // In this fork, the screens a search finds settings by; each falls back to a screen every phone has.
                 "apps" to listOf(Settings.ACTION_APPLICATION_SETTINGS),
                 "defaults" to listOf(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS, Settings.ACTION_APPLICATION_SETTINGS),
                 "home" to listOf(Settings.ACTION_HOME_SETTINGS, Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS),
