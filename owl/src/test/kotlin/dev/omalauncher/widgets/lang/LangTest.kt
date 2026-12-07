@@ -1213,6 +1213,13 @@ class LangTest {
         assertTrue(compileError(voice.replace("owl: 26", "owl: 25")).contains("owl 26"))
     }
 
+    @Test fun lockingTheScreenNeedsOwl30() {
+        val lock = "widget {\n meta { owl: 30 }\n Text { text: 1; onTap: launcher(\"lock\") } }"
+        Compiler.compile(lock)
+        assertTrue(compileError(lock.replace("owl: 30", "owl: 29")).contains("owl 30"))
+        Compiler.compile("widget {\n meta { owl: 15 }\n Text { text: 1; onTap: launcher(\"page:2\") } }")
+    }
+
     @Test fun chunkMakesRows() {
         val owl = "meta { owl: 11 }"
         assertEquals("[[1, 2], [3, 4], [5]]", text("chunk([1, 2, 3, 4, 5], 2)", owl))
@@ -1953,6 +1960,9 @@ class LangTest {
         assertEquals(listOf("sed -i ${Compiler.NUMBER}d ~/todo.md"), commands("onTap: run(\"sed -i ${'$'}{int(n)}d ~/todo.md\")"))
         assertEquals(listOf("true", "curl -d ${Compiler.VALUE} https://ha.local"), commands("onTap: run(n > 1 ? \"true\" : \"curl -d ${'$'}{sh(v)} https://ha.local\")"))
         assertEquals(listOf("echo ${Compiler.VALUE}x"), commands("source o = cmd(\"echo \" + sh(v) + \"x\") every 1m"))
+        assertEquals(listOf("uptime"), commands("let script = \"uptime\"\n source o = cmd(n > 1 ? script : null) every 1m"))
+        assertEquals(listOf("date", "echo ${Compiler.VALUE}"), commands("source o = cmd(n > 1 ? null : n > 0 ? \"date\" : \"echo ${'$'}{sh(v)}\") every 1m"))
+        assertEquals(listOf("run(…) built from widget values"), commands("onTap: run(n > 1 ? null : \"echo ${'$'}{v}\")"))
         assertEquals(
             listOf("bash -c ${Compiler.VALUE} x ${Compiler.VALUE}"),
             commands("let script = \"echo 'hi' # a comment\"\n onTap: run(\"bash -c ${'$'}{sh(script)} x ${'$'}{sh(v)}\")"),

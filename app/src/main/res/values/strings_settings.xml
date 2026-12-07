@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The settings hub (ui/SettingsScreen.kt). -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="settings_title">settings</string>
 
     <string name="settings_style">style</string>
@@ -64,6 +64,9 @@
     <string name="permissions_call_log_uses">your calls, and deleting ones you swipe away · phone apps</string>
     <string name="permissions_sms">text messages</string>
     <string name="permissions_sms_uses">your texts, and sending the ones you write · messaging apps and widgets</string>
+    <string name="permissions_screen_lock">screen lock</string>
+    <string name="permissions_screen_lock_uses">an accessibility service that only locks the screen · double tap on home and widgets</string>
+    <string name="screen_lock_description">Lets Omalauncher lock the screen when you double tap home or a widget asks. It sees no events and reads nothing on the screen.</string>
     <string name="permissions_restricted_settings">tap ⋮ › allow restricted settings, then try again</string>
     <string name="permissions_contacts">contacts</string>
     <string name="permissions_contacts_uses">names and numbers, read only · phone apps</string>
@@ -112,7 +115,7 @@
     <!-- %1$s lists the edited widgets with their versions. -->
     <string name="settings_updates_held">edited, so not updated here: %1$s · updating one in the store replaces your changes</string>
     <!-- Below a list cut short: how many lines are left out. -->
-    <string name="settings_more_lines">+%1$d more</string>
+    <string name="settings_more_lines" tools:ignore="PluralsCandidate">+%1$d more</string>
     <string name="settings_just_now">just now</string>
     <string name="settings_minutes_ago">%1$dm ago</string>
     <string name="settings_hours_ago">%1$dh ago</string>
