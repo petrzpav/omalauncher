@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.core.content.edit
 import dev.omalauncher.BuildConfig
+import dev.omalauncher.system.PowerSaver
 import dev.omalauncher.theme.ThemeDirs
 import dev.omalauncher.theme.ThemeRepo
 import dev.omalauncher.theme.ThemeStore
@@ -241,7 +242,7 @@ class ComputerLink(
                         }
                     }
                 emit(digest)
-                delay(2000)
+                delay(if (PowerSaver.on) SAVER_DIGEST_MS else DIGEST_MS)
             }
         }.distinctUntilChanged()
 
@@ -642,8 +643,14 @@ class ComputerLink(
     private var process: Process? = null
     private var supervisor: Thread? = null
 
+    private val wantedLock = Object()
+
     @Volatile
     private var wanted = false
+        set(value) {
+            field = value
+            synchronized(wantedLock) { wantedLock.notifyAll() }
+        }
 
     @MainThread
     private fun update() {
@@ -667,10 +674,7 @@ class ComputerLink(
     private fun supervise() {
         var backoff = 1000L
         while (true) {
-            if (!wanted) {
-                Thread.sleep(500)
-                continue
-            }
+            synchronized(wantedLock) { while (!wanted) wantedLock.wait() }
             val started = System.currentTimeMillis()
             val code =
                 runCatching {
@@ -829,6 +833,8 @@ class ComputerLink(
                 else -> null
             }
         private const val MAX_BACKOFF_MS = 60_000L
+        private const val DIGEST_MS = 2_000L
+        private const val SAVER_DIGEST_MS = 30_000L
         private const val MAX_NAME = 60
         private const val MIN_SECRET = 16
 

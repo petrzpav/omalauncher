@@ -186,7 +186,7 @@ reach existing installs without breaking them. There are four mechanisms:
 
 **System updates** (`linux/SystemUpdates.kt`) are the user's own: pacman
 packages and the tools mise installed (the coding agents). The launcher
-checks at most every 6 hours while it's on screen: pacman against a private
+checks at most every 6 hours while it's on screen (24 with battery saver on): pacman against a private
 copy of the databases in /tmp, so the real ones and pacman's lock are
 untouched, plus `mise outdated`. When updates are pending, a dot shows on the
 app list's settings gear. "update all" in settings runs `pacman -Syyu` and then

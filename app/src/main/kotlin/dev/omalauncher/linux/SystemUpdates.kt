@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.omalauncher.R
+import dev.omalauncher.system.PowerSaver
 import dev.omalauncher.upgrade.Versioned
 import dev.omalauncher.upgrade.mapObjects
 import dev.omalauncher.upgrade.strings
@@ -19,6 +20,7 @@ import java.io.File
 private const val TAG = "updates"
 
 private const val CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
+private const val SAVER_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000L
 
 private const val RETRY_MS = 15 * 60 * 1000L
 
@@ -78,7 +80,7 @@ class SystemUpdates(
     suspend fun check(force: Boolean = false) {
         val now = System.currentTimeMillis()
         if (checking || job is JobState.Working) return
-        if (!force && (now - (pending?.checkedAt ?: 0L) < CHECK_INTERVAL_MS || now - lastAttempt < RETRY_MS)) return
+        if (!force && (now - (pending?.checkedAt ?: 0L) < (if (PowerSaver.on) SAVER_CHECK_INTERVAL_MS else CHECK_INTERVAL_MS) || now - lastAttempt < RETRY_MS)) return
         lastAttempt = now
         checking = true
         try {
