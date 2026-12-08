@@ -282,6 +282,8 @@ private fun ScreenNodes(
     }
 }
 
+private const val LONGEST_VSYNC_NANOS = 17_000_000L
+
 /** On a 120 Hz screen, twice [MAX_FPS] costs twice the battery for motion that looks the same. */
 @Composable
 private fun FrameClock(
@@ -300,7 +302,10 @@ private fun FrameClock(
                 inst.awaitTimeRead(start)
                 unread = 0
             }
-            val tick = (1e9 / inst.frameRate()).toLong()
+            val rate = inst.frameRate()
+            val tick = (1e9 / rate).toLong()
+            val idle = due - tick / 4 - LONGEST_VSYNC_NANOS - System.nanoTime()
+            if (idle > 0) withTimeoutOrNull((idle + 999_999) / 1_000_000) { snapshotFlow { inst.frameRate() }.first { it != rate } }
             withFrameNanos { now ->
                 if (due - now > tick) due = now
                 if (now < due - tick / 4) return@withFrameNanos

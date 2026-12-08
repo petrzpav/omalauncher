@@ -4,6 +4,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.view.Choreographer
 import androidx.annotation.AnyThread
+import dev.omalauncher.system.PowerSaver
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
@@ -116,8 +117,9 @@ class WindowRenderer(
     }
 
     private fun frame(nanos: Long) {
-        if (nanos - lastFrame < MIN_INTERVAL) {
-            choreographer?.postFrameCallback(callback)
+        val wait = PowerSaver.linuxFrameInterval() - (nanos - lastFrame)
+        if (wait > 0) {
+            choreographer?.postFrameCallbackDelayed(callback, wait / 1_000_000)
             return
         }
         lastFrame = nanos
@@ -244,9 +246,4 @@ class WindowRenderer(
     }
 
     val hasPopups get() = scene.any { it.inPopup }
-
-    private companion object {
-        /** Linux apps draw in software under proot: following a 120 Hz screen took twice the CPU and battery. */
-        const val MIN_INTERVAL = 1_000_000_000L / 60 * 3 / 4
-    }
 }
