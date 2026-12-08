@@ -23,6 +23,7 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
 import dev.omalauncher.apps.AppLabels
+import dev.omalauncher.system.PowerSaver
 import dev.omalauncher.widgets.lang.Lst
 import dev.omalauncher.widgets.lang.Null
 import dev.omalauncher.widgets.lang.Num
@@ -237,7 +238,7 @@ class Media(
                 launch {
                     var wasGranted = granted
                     while (true) {
-                        delay(if (current?.playbackState?.state == PlaybackState.STATE_PLAYING) 1000 else 5000)
+                        delay(if (current?.playbackState?.state == PlaybackState.STATE_PLAYING && !PowerSaver.on) 1000 else 5000)
                         val now = granted
                         if (now != wasGranted) {
                             wasGranted = now
