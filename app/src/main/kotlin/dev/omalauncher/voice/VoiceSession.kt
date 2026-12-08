@@ -24,6 +24,7 @@ import dev.omalauncher.linux.AgentStore
 import dev.omalauncher.linux.JobState
 import dev.omalauncher.linux.Proot
 import dev.omalauncher.linux.killTree
+import dev.omalauncher.system.PowerSaver
 import dev.omalauncher.wayland.GuestImages
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -376,6 +377,7 @@ class VoiceSession(
             since = System.currentTimeMillis()
         }
         turns++
+        if (fresh) startWatch()
         val parts = attached.toList()
         attached.clear()
         for (a in parts) {
@@ -458,7 +460,7 @@ class VoiceSession(
         val took = link?.answer(id, allow, always, instead) ?: true
         // ACP can't take what to do instead with the refusal.
         if (!took && instead != null) {
-            turns++
+            if (turns++ == 0) startWatch()
             lastEvent = System.currentTimeMillis()
             link?.prompt(withNote(instead))
         }
@@ -686,7 +688,7 @@ class VoiceSession(
 
     private fun scheduleIdleStop() {
         main.removeCallbacks(idleStop)
-        if (screens == 0) main.postDelayed(idleStop, IDLE_STOP_MS)
+        if (screens == 0) main.postDelayed(idleStop, if (PowerSaver.on) SAVER_IDLE_STOP_MS else IDLE_STOP_MS)
     }
 
     private fun exited(p: Process) {
@@ -910,7 +912,7 @@ class VoiceSession(
                 // Nothing at all since the prompt: OpenCode out of its free quota leaves a prompt hanging without a word.
                 if (turns > 0 && !heardBack && now - asked > SILENT_MS && notice == null) silent(R.string.voice_no_answer)
                 if (turns > 0 && now - lastEvent > QUIET_MS && notice == null) silent(R.string.voice_quiet)
-                if (process != null) main.postDelayed(this, 1000)
+                if (process != null && turns > 0) main.postDelayed(this, 1000)
             }
 
             /** Agents just wait when the phone is offline. */
@@ -1053,6 +1055,7 @@ class VoiceSession(
 
         const val DEFAULT_SEND_AFTER = 0L
         const val IDLE_STOP_MS = 10 * 60_000L
+        const val SAVER_IDLE_STOP_MS = 2 * 60_000L
         const val RESUME_MS = 12 * 3_600_000L
         const val QUIET_MS = 120_000L
         const val SILENT_MS = 45_000L

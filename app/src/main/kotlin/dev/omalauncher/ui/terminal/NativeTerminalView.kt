@@ -26,6 +26,7 @@ import androidx.core.graphics.withScale
 import androidx.core.graphics.withTranslation
 import androidx.core.net.toUri
 import dev.omalauncher.LogText
+import dev.omalauncher.system.PowerSaver
 import dev.omalauncher.system.postLinuxNotification
 import dev.omalauncher.terminal.Cells
 import dev.omalauncher.terminal.TerminalKeyboard
@@ -134,6 +135,8 @@ class NativeTerminalView(
 
     private val framePending = AtomicBoolean(false)
 
+    @Volatile private var lastDraw = 0L
+
     private var heldSince = 0L
 
     private var composingText = ""
@@ -195,7 +198,9 @@ class NativeTerminalView(
     }
 
     private fun requestFrame() {
-        if (framePending.compareAndSet(false, true)) postInvalidateOnAnimation()
+        if (!framePending.compareAndSet(false, true)) return
+        val wait = lastDraw + PowerSaver.terminalFrameInterval() - System.nanoTime()
+        if (wait > 0) postInvalidateDelayed((wait + 999_999) / 1_000_000) else postInvalidateOnAnimation()
     }
 
     private fun invalidateRows() {
@@ -205,6 +210,7 @@ class NativeTerminalView(
 
     override fun onDraw(canvas: Canvas) {
         framePending.set(false)
+        lastDraw = System.nanoTime()
         val atlas = atlas ?: return
         val read = session?.vt?.let(::read) == true
         val bg = if (cells.cols > 0) cells.defaultBg else colors.background
