@@ -10,6 +10,8 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -39,6 +41,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
@@ -231,61 +234,65 @@ private fun DesktopScreen(
     }
     val locked = runtime.terminals.locked
     val side = homeSide()
-    if (side != null && !panelShown) {
-        if (!runtime.terminals.typing) {
-            CompositionLocalProvider(LocalBackdrop provides backdrop) {
-                LeftToRight {
-                    SideRail(runtime, state, handlers, side, Modifier.fillMaxSize().graphicsLayer { translationX = state.barShift() * size.width }.safePadding().lockedTaps(locked))
+    val railShown = side != null && !panelShown
+    if (side != null && railShown && !runtime.terminals.typing) {
+        CompositionLocalProvider(LocalBackdrop provides backdrop) {
+            LeftToRight {
+                SideRail(runtime, state, handlers, side, Modifier.fillMaxSize().graphicsLayer { translationX = state.barShift() * size.width }.safePadding().lockedTaps(locked))
+            }
+        }
+    }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .safePadding()
+            .imePadding()
+            .then(if (side != null) Modifier.wrapContentWidth().widthIn(max = ReadingWidth) else Modifier),
+    ) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            val slide =
+                Modifier.graphicsLayer {
+                    val progress = state.drawer.value
+                    alpha = progress.coerceAtMost(1f)
+                    // ModulateAlpha took a Galaxy Tab A8's slide from 40 ms a frame to 21.
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                    translationY = (1f - progress) * size.height * 0.6f
+                }
+            val release = remember(state) { { state.promptRequest = PromptRequest.Release } }
+            // Composing and measuring the drawer's list on each opening held a Galaxy Tab A8's first frame for 120-220 ms.
+            var drawerKept by remember(drawer) { mutableStateOf(false) }
+            LaunchedEffect(drawer, panelShown) {
+                if (!panelShown) {
+                    delay(DRAWER_AHEAD_MS)
+                    snapshotFlow { state.homeMoving() }.first { !it }
+                }
+                drawerKept = true
+            }
+            if ((panelShown || drawerKept) && drawer != null) {
+                val keys = if (panelShown) Modifier.holdsKeys(enters = false, traps = false) else Modifier
+                val hidden = remember(state) { { state.drawer.value <= 0.01f } }
+                CompositionLocalProvider(LocalMenuOpened provides release) {
+                    UpPanel(runtime, state, drawer, hidden, Modifier.placedWhile { panelShown }.then(slide).then(keys))
                 }
             }
         }
-    } else {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .safePadding()
-                .imePadding()
-                .then(if (side != null) Modifier.wrapContentWidth().widthIn(max = ReadingWidth) else Modifier),
-        ) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                val slide =
-                    Modifier.graphicsLayer {
-                        val progress = state.drawer.value
-                        alpha = progress.coerceAtMost(1f)
-                        // ModulateAlpha took a Galaxy Tab A8's slide from 40 ms a frame to 21.
-                        compositingStrategy = CompositingStrategy.ModulateAlpha
-                        translationY = (1f - progress) * size.height * 0.6f
+        if (!railShown && (!runtime.terminals.typing || runtime.terminals.keyboardLeaving)) {
+            Column(Modifier.graphicsLayer { if (!panelShown) translationX = state.barShift() * size.width }) {
+                CompositionLocalProvider(LocalBackdrop provides backdrop) {
+                    // Compose's focus search doesn't go between the strip and home's tiles.
+                    if (LauncherStyle.recentApps && !drawerOpen) {
+                        RecentStrip(
+                            runtime,
+                            Modifier
+                                .leavesWith(state)
+                                .homeSwipe(runtime, state, enabled = !locked)
+                                .lockedTaps(locked)
+                                .focusRequester(state.stripEntry)
+                                .focusGroup(),
+                            home = state.homeEntry,
+                        )
                     }
-                val release = remember(state) { { state.promptRequest = PromptRequest.Release } }
-                // Composing and measuring the drawer's list on each opening held a Galaxy Tab A8's first frame for 120-220 ms.
-                var drawerKept by remember(drawer) { mutableStateOf(false) }
-                LaunchedEffect(drawer, panelShown) { if (panelShown) drawerKept = true }
-                if ((panelShown || drawerKept) && drawer != null) {
-                    val keys = if (panelShown) Modifier.holdsKeys(enters = false, traps = false) else Modifier
-                    val hidden = remember(state) { { state.drawer.value <= 0.01f } }
-                    CompositionLocalProvider(LocalMenuOpened provides release) {
-                        UpPanel(runtime, state, drawer, hidden, Modifier.placedWhile { panelShown }.then(slide).then(keys))
-                    }
-                }
-            }
-            if (!runtime.terminals.typing || runtime.terminals.keyboardLeaving) {
-                Column(Modifier.graphicsLayer { if (!panelShown) translationX = state.barShift() * size.width }) {
-                    CompositionLocalProvider(LocalBackdrop provides backdrop) {
-                        // Compose's focus search doesn't go between the strip and home's tiles.
-                        if (LauncherStyle.recentApps && !drawerOpen) {
-                            RecentStrip(
-                                runtime,
-                                Modifier
-                                    .leavesWith(state)
-                                    .homeSwipe(runtime, state, enabled = !locked)
-                                    .lockedTaps(locked)
-                                    .focusRequester(state.stripEntry)
-                                    .focusGroup(),
-                                home = state.homeEntry,
-                            )
-                        }
-                        PromptBar(runtime, state, modifier = Modifier.homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked))
-                    }
+                    PromptBar(runtime, state, modifier = Modifier.homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked))
                 }
             }
         }
@@ -326,6 +333,8 @@ private fun FileErrors(files: List<Pair<String, List<String>>>) {
 }
 
 private const val MAX_ERRORS = 3
+
+private const val DRAWER_AHEAD_MS = 3_000L
 
 @Composable
 private fun ThemesOverlay(
